@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOC - Test of Orthographic Choice</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Lexend & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        lexend: ['Lexend', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#0F172A',
+                        accent: '#3B82F6',
+                        success: '#10B981',
+                        danger: '#EF4444',
+                        warning: '#F59E0B',
+                        bgMain: '#F8FAFC',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .view-section {
+            display: none;
+        }
+
+        .view-section.active {
+            display: block;
+            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 1rem;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        .input-premium {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1.5px solid #E2E8F0;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .input-premium:focus {
+            outline: none;
+            border-color: #3B82F6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: #0F172A;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1E293B;
+            transform: translateY(-1px);
+        }
+
+        .btn-accent {
+            background: #3B82F6;
+            color: white;
+        }
+
+        .btn-accent:hover {
+            background: #2563EB;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #F1F5F9;
+            color: #475569;
+        }
+
+        .btn-secondary:hover {
+            background: #E2E8F0;
+        }
+
+        .choice-btn {
+            width: 100%;
+            text-align: left;
+            padding: 1.5rem;
+            background: white;
+            border: 2px solid #E2E8F0;
+            border-radius: 1rem;
+            font-size: 1.25rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .choice-btn:hover {
+            border-color: #3B82F6;
+            background: #F0F7FF;
+        }
+
+        .choice-btn.selected {
+            border-color: #3B82F6;
+            background: #3B82F6;
+            color: white;
+        }
+
+        .progress-bar {
+            height: 0.5rem;
+            background: #E2E8F0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #3B82F6;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+
+<body class="bg-bgMain text-slate-900 font-sans min-h-screen">
+
+    <header class="p-6 flex justify-between items-center max-w-5xl mx-auto w-full">
+        <div class="flex items-center gap-2">
+            <div class="bg-primary text-white p-2 rounded-lg">
+                <i data-lucide="book-open-check" class="w-6 h-6"></i>
+            </div>
+            <h1 class="font-lexend font-extrabold text-xl tracking-tight">TOC Master</h1>
+        </div>
+        <div class="flex items-center gap-4">
+            <div id="cloud-status" class="hidden text-xs font-semibold flex items-center gap-1 px-2 py-1 rounded-full">
+                <!-- Populated by JS -->
+            </div>
+            <button id="btn-admin-login"
+                class="text-slate-400 hover:text-slate-600 font-medium text-sm flex items-center gap-1">
+                <i data-lucide="shield-check" class="w-4 h-4"></i> Admin
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-6 py-12">
+
+        <!-- --- LANDING / REGISTRATION --- -->
+        <section id="view-landing" class="view-section active">
+            <div class="card p-8 md:p-12 text-center">
+                <h2 class="font-lexend font-bold text-3xl mb-2">Welcome</h2>
+                <p class="text-slate-500 mb-8">Please enter your details to begin the assessment.</p>
+
+                <form id="form-registration" class="space-y-6 text-left">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1">First Name</label>
+                            <input type="text" id="reg-firstname" class="input-premium" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1">Family Name</label>
+                            <input type="text" id="reg-familyname" class="input-premium" required>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1">Date of Birth</label>
+                            <input type="date" id="reg-dob" class="input-premium" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1">Year (Grade)</label>
+                            <select id="reg-grade" class="input-premium" required>
+                                <option value="" disabled selected>Select Grade</option>
+                                <option value="1">Grade 1</option>
+                                <option value="2">Grade 2</option>
+                                <option value="3">Grade 3</option>
+                                <option value="4">Grade 4</option>
+                                <option value="5">Grade 5</option>
+                                <option value="6">Grade 6</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-full py-4 text-lg mt-4">
+                        Start Assessment <i data-lucide="arrow-right"></i>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- --- PRACTICE ITEMS --- -->
+        <section id="view-practice" class="view-section">
+            <div class="mb-8">
+                <span class="text-accent font-bold tracking-widest text-xs uppercase">Practice Session</span>
+                <h2 id="practice-title" class="font-lexend font-bold text-2xl mt-1">Question (a)</h2>
+            </div>
+
+            <div class="card p-8">
+                <p class="text-slate-600 mb-8 text-center text-lg">Circle the word that is spelled correctly.</p>
+
+                <div class="grid gap-4 max-w-md mx-auto">
+                    <button class="choice-btn" data-choice="left" id="practice-choice-1"></button>
+                    <button class="choice-btn" data-choice="right" id="practice-choice-2"></button>
+                </div>
+
+                <div id="practice-feedback" class="mt-8 p-4 rounded-xl hidden text-center font-medium"></div>
+
+                <div class="mt-12 flex justify-end">
+                    <button id="btn-practice-next" class="btn btn-accent px-8" disabled>
+                        Next <i data-lucide="chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- --- ASSESSMENT --- -->
+        <section id="view-assessment" class="view-section">
+            <div class="mb-8 space-y-4">
+                <div class="flex justify-between items-end">
+                    <div>
+                        <span class="text-slate-500 font-bold tracking-widest text-xs uppercase">Progress</span>
+                        <h2 id="assessment-item-number" class="font-lexend font-bold text-2xl mt-1">Item 1 of 30</h2>
+                    </div>
+                    <span id="assessment-timer" class="text-slate-400 font-medium text-sm tabular-nums"></span>
+                </div>
+                <div class="progress-bar">
+                    <div id="assessment-progress" class="progress-fill" style="width: 3.33%"></div>
+                </div>
+            </div>
+
+            <div class="card p-8 md:p-12 text-center">
+                <p class="text-slate-500 mb-10 text-lg">Choose the correctly spelled word.</p>
+
+                <div class="grid md:grid-cols-2 gap-6 max-w-2xl mx-auto">
+                    <button class="choice-btn text-center" id="choice-1"></button>
+                    <button class="choice-btn text-center" id="choice-2"></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- --- RESULTS SUMMARY --- -->
+        <section id="view-results" class="view-section">
+            <div class="card p-12 text-center">
+                <div
+                    class="w-20 h-20 bg-success/10 text-success rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i data-lucide="check-circle-2" class="w-10 h-10"></i>
+                </div>
+                <h2 class="font-lexend font-bold text-4xl mb-4">Well Done!</h2>
+                <p class="text-slate-500 text-lg mb-8">Your responses have been successfully submitted. Great work
+                    today!</p>
+
+                <div class="bg-slate-50 p-6 rounded-2xl border border-slate-100 mb-10">
+                    <p class="text-sm text-slate-400 font-bold uppercase tracking-wider mb-2">Student Name</p>
+                    <p id="summary-name" class="font-lexend font-bold text-xl"></p>
+                </div>
+
+                <button onclick="location.reload()" class="btn btn-secondary w-full">
+                    Close Application
+                </button>
+            </div>
+        </section>
+
+        <!-- --- ADMIN DASHBOARD --- -->
+        <section id="view-admin" class="view-section">
+            <div id="admin-auth" class="card p-8 max-w-md mx-auto">
+                <h2 class="font-lexend font-bold text-2xl mb-6 text-center">Admin Access</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Access Token</label>
+                        <input type="password" id="admin-token" class="input-premium" placeholder="Enter token...">
+                    </div>
+                    <button id="btn-admin-unlock" class="btn btn-primary w-full">Unlock Dashboard</button>
+                </div>
+            </div>
+
+            <div id="admin-dashboard" class="hidden space-y-8">
+                <div class="flex flex-wrap justify-between items-center gap-4">
+                    <h2 class="font-lexend font-bold text-3xl">Results Dashboard</h2>
+                    <div class="flex gap-2">
+                        <button id="btn-admin-publish"
+                            class="btn btn-accent px-4 py-2 text-sm bg-success hover:bg-emerald-600">
+                            <i data-lucide="upload-cloud" class="w-4 h-4"></i> Publish Config
+                        </button>
+                        <button id="btn-admin-sync" class="btn btn-secondary px-4 py-2 text-sm">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Sync Cloud
+                        </button>
+                        <button id="btn-admin-export" class="btn btn-secondary px-4 py-2 text-sm">
+                            <i data-lucide="download" class="w-4 h-4"></i> CSV
+                        </button>
+                    </div>
+                </div>
+
+                <div id="admin-baked-section" class="card p-4 bg-slate-50 border-dashed border-2">
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Shareable Link
+                        (Baked Config)</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="admin-share-link" readonly class="input-premium py-2 text-xs font-mono"
+                            placeholder="Click Publish to generate link...">
+                        <button id="btn-copy-link" class="btn btn-secondary py-2 text-xs">Copy</button>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-2">Publishing "bakes" your current configuration into a
+                        single shareable link for students.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="card p-6">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Total Tests</p>
+                        <p id="stat-total" class="text-3xl font-lexend font-bold">0</p>
+                    </div>
+                    <div class="card p-6 border-l-4 border-l-danger">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Below Avg</p>
+                        <p id="stat-flagged" class="text-3xl font-lexend font-bold text-danger">0</p>
+                    </div>
+                    <div class="card p-6">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Avg Raw Score</p>
+                        <p id="stat-avg" class="text-3xl font-lexend font-bold">0/30</p>
+                    </div>
+                </div>
+
+                <div class="card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-50 border-b border-slate-100">
+                                <tr>
+                                    <th class="p-4 font-semibold text-slate-600 text-sm">Date</th>
+                                    <th class="p-4 font-semibold text-slate-600 text-sm">Student</th>
+                                    <th class="p-4 font-semibold text-slate-600 text-sm">Grade</th>
+                                    <th class="p-4 font-semibold text-slate-600 text-sm">Raw</th>
+                                    <th class="p-4 font-semibold text-slate-600 text-sm">Percentile</th>
+                                    <th class="p-4 font-semibold text-slate-600 text-sm">z-score</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-results-table">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="mt-auto p-12 text-center text-slate-400 text-sm">
+        <p>&copy; 2026 Test of Orthographic Choice (TOC) Platform</p>
+        <p class="mt-1">Designed by Darcy Brown | Based on Kohnen et al. (2012)</p>
+    </footer>
+
+    <!-- --- APP LOGIC --- -->
+    <script>
+        // --- CONFIG & CLOUD ---
+        const INITIAL_CONFIG = {
+            apiKey: "",
+            authDomain: "",
+            projectId: "",
+            storageBucket: "",
+            messagingSenderId: "",
+            appId: "",
+            // Baked Data
+            results: null
+        };
+
+        const FIREBASE_CONFIG = {
+            apiKey: INITIAL_CONFIG.apiKey || "YOUR_API_KEY",
+            authDomain: INITIAL_CONFIG.authDomain || "YOUR_AUTH_DOMAIN",
+            projectId: INITIAL_CONFIG.projectId || "YOUR_PROJECT_ID",
+            storageBucket: INITIAL_CONFIG.storageBucket || "YOUR_STORAGE_BUCKET",
+            messagingSenderId: INITIAL_CONFIG.messagingSenderId || "YOUR_MESSAGING_SENDER_ID",
+            appId: INITIAL_CONFIG.appId || "YOUR_APP_ID"
+        };
+
+        // Initialize Firebase if config is meaningful
+        let db;
+        if (FIREBASE_CONFIG.projectId !== "YOUR_PROJECT_ID") {
+            const firebaseApp = firebase.initializeApp(FIREBASE_CONFIG);
+            db = firebase.firestore(firebaseApp);
+        }
+
+        // --- DATA DEFS ---
+        const TOC_ITEMS = [
+            { id: 1, left: "caip", right: "cape", correct: "right" },
+            { id: 2, left: "hurt", right: "hert", correct: "left" },
+            { id: 3, left: "glance", right: "glanse", correct: "left" },
+            { id: 4, left: "cloke", right: "cloak", correct: "right" },
+            { id: 5, left: "knelt", right: "nelt", correct: "left" },
+            { id: 6, left: "churp", right: "chirp", correct: "right" },
+            { id: 7, left: "sauce", right: "sorce", correct: "left" },
+            { id: 8, left: "cheese", right: "chease", correct: "left" },
+            { id: 9, left: "cawk", right: "cork", correct: "right" },
+            { id: 10, left: "sneak", right: "sneek", correct: "left" },
+            { id: 11, left: "leef", right: "leaf", correct: "right" },
+            { id: 12, left: "choak", right: "choke", correct: "right" },
+            { id: 13, left: "swirl", right: "swerl", correct: "left" },
+            { id: 14, left: "meel", right: "meal", correct: "right" },
+            { id: 15, left: "floot", right: "flute", correct: "right" },
+            { id: 16, left: "sneer", right: "snear", correct: "left" },
+            { id: 17, left: "cawn", right: "corn", correct: "right" },
+            { id: 18, left: "hufe", right: "hoof", correct: "right" },
+            { id: 19, left: "moap", right: "mope", correct: "right" },
+            { id: 20, left: "broke", right: "broak", correct: "left" },
+            { id: 21, left: "beak", right: "beek", correct: "left" },
+            { id: 22, left: "flease", right: "fleece", correct: "right" },
+            { id: 23, left: "rail", right: "rale", correct: "left" },
+            { id: 24, left: "therst", right: "thirst", correct: "right" },
+            { id: 25, left: "bleeche", right: "bleach", correct: "right" },
+            { id: 26, left: "burn", right: "bern", correct: "left" },
+            { id: 27, left: "curl", right: "kurl", correct: "left" },
+            { id: 28, left: "shorl", right: "shawl", correct: "right" },
+            { id: 29, left: "bloak", right: "bloke", correct: "right" },
+            { id: 30, left: "cane", right: "cain", correct: "left" }
+        ];
+
+        const PRACTICE_ITEMS = [
+            { id: 'a', left: "rane", right: "rain", correct: "right", feedback: "The correct spelling for (a) is 'rain', R, A, I, N." },
+            { id: 'b', left: "door", right: "doar", correct: "left", feedback: "The correct spelling for (b) is 'door', D, O, O, R." }
+        ];
+
+        // --- APP STATE ---
+        const app = {
+            view: 'landing',
+            student: {},
+            responses: [],
+            currentPhase: 'practice', // or 'assessment'
+            currentIndex: 0,
+
+            init() {
+                lucide.createIcons();
+
+                // Seed baked results if local is empty
+                if (INITIAL_CONFIG.results && !localStorage.getItem('toc_results')) {
+                    localStorage.setItem('toc_results', JSON.stringify(INITIAL_CONFIG.results));
+                    console.log("Seeded results from baked config.");
+                }
+
+                this.setupListeners();
+                this.loadResults();
+                this.renderCloudStatus(db ? 'success' : 'offline');
+            },
+
+            setupListeners() {
+                document.getElementById('form-registration').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.register();
+                });
+
+                document.getElementById('btn-practice-next').addEventListener('click', () => {
+                    this.nextPractice();
+                });
+
+                document.querySelectorAll('.choice-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => this.handleChoice(e.target));
+                });
+
+                document.getElementById('btn-admin-login').addEventListener('click', () => this.switchView('admin'));
+                document.getElementById('btn-admin-unlock').addEventListener('click', () => this.unlockAdmin());
+                document.getElementById('btn-admin-export').addEventListener('click', () => this.exportCSV());
+
+                // Cloud Sync Listeners
+                document.getElementById('btn-admin-publish').addEventListener('click', () => this.publishToCloud());
+                document.getElementById('btn-admin-sync').addEventListener('click', () => this.syncFromCloud());
+                document.getElementById('btn-copy-link').addEventListener('click', () => this.copyBakedLink());
+            },
+
+            switchView(viewId) {
+                document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+                document.getElementById(`view-${viewId}`).classList.add('active');
+                this.view = viewId;
+                window.scrollTo(0, 0);
+            },
+
+            register() {
+                this.student = {
+                    firstname: document.getElementById('reg-firstname').value,
+                    familyname: document.getElementById('reg-familyname').value,
+                    dob: document.getElementById('reg-dob').value,
+                    grade: document.getElementById('reg-grade').value,
+                    date: new Date().toLocaleDateString()
+                };
+                this.currentPhase = 'practice';
+                this.currentIndex = 0;
+                this.loadPracticeItem();
+                this.switchView('practice');
+            },
+
+            // --- PRACTICE LOGIC ---
+            loadPracticeItem() {
+                const item = PRACTICE_ITEMS[this.currentIndex];
+                document.getElementById('practice-title').innerText = `Question (${item.id})`;
+                document.getElementById('practice-choice-1').innerText = item.left;
+                document.getElementById('practice-choice-2').innerText = item.right;
+
+                // Reset state
+                document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+                document.getElementById('practice-feedback').classList.add('hidden');
+                document.getElementById('btn-practice-next').disabled = true;
+            },
+
+            nextPractice() {
+                this.currentIndex++;
+                if (this.currentIndex < PRACTICE_ITEMS.length) {
+                    this.loadPracticeItem();
+                } else {
+                    this.startAssessment();
+                }
+            },
+
+            // --- ASSESSMENT LOGIC ---
+            startAssessment() {
+                this.currentPhase = 'assessment';
+                this.currentIndex = 0;
+                this.responses = [];
+                this.loadAssessmentItem();
+                this.switchView('assessment');
+            },
+
+            loadAssessmentItem() {
+                const item = TOC_ITEMS[this.currentIndex];
+                document.getElementById('assessment-item-number').innerText = `Item ${this.currentIndex + 1} of 30`;
+                document.getElementById('choice-1').innerText = item.left;
+                document.getElementById('choice-2').innerText = item.right;
+
+                const progress = ((this.currentIndex + 1) / 30) * 100;
+                document.getElementById('assessment-progress').style.width = `${progress}%`;
+
+                document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+            },
+
+            handleChoice(btn) {
+                if (this.currentPhase === 'practice') {
+                    const item = PRACTICE_ITEMS[this.currentIndex];
+                    const selectedSide = btn.dataset.choice;
+                    const feedbackEl = document.getElementById('practice-feedback');
+
+                    btn.classList.add('selected');
+                    feedbackEl.classList.remove('hidden');
+
+                    if (selectedSide === item.correct) {
+                        feedbackEl.innerText = "Well done! That's correct.";
+                        feedbackEl.className = "mt-8 p-4 rounded-xl text-center font-medium bg-success/10 text-success";
+                    } else {
+                        feedbackEl.innerText = `Not quite. ${item.feedback}`;
+                        feedbackEl.className = "mt-8 p-4 rounded-xl text-center font-medium bg-danger/10 text-danger";
+                    }
+
+                    document.getElementById('btn-practice-next').disabled = false;
+                } else {
+                    const item = TOC_ITEMS[this.currentIndex];
+                    const selectedSide = btn.dataset.choice;
+
+                    this.responses.push({
+                        id: item.id,
+                        correct: selectedSide === item.correct
+                    });
+
+                    setTimeout(() => {
+                        this.currentIndex++;
+                        if (this.currentIndex < 30) {
+                            this.loadAssessmentItem();
+                        } else {
+                            this.finishAssessment();
+                        }
+                    }, 200);
+                }
+            },
+
+            finishAssessment() {
+                const rawScore = this.responses.filter(r => r.correct).length;
+                const result = {
+                    ...this.student,
+                    rawScore,
+                    timestamp: new Date().toISOString(),
+                    ...this.calculateNorms(this.student.grade, rawScore)
+                };
+
+                this.saveResult(result);
+                document.getElementById('summary-name').innerText = `${this.student.firstname} ${this.student.familyname}`;
+                this.switchView('results');
+            },
+
+            // --- NORMATIVE LOGIC ---
+            calculateNorms(grade, rawScore) {
+                // FALLBACK Logic if Appendix A is missing
+                // In a real app, this would use the JSON table provided by the user.
+
+                let percentile = '-';
+                let zscore = 0.00;
+
+                // MOCK Logic based on general patterns (Replace with Appendix A data)
+                zscore = ((rawScore - (grade * 4 + 5)) / 4).toFixed(2);
+                percentile = Math.round((1 - 0.5 * Math.pow(1 + 0.196854 * Math.abs(zscore) + 0.115194 * Math.pow(zscore, 2) + 0.000344 * Math.pow(zscore, 3) + 0.019527 * Math.pow(zscore, 4), -4)) * 100);
+                if (zscore < 0) percentile = 100 - percentile;
+
+                return { percentile, zscore: parseFloat(zscore) };
+            },
+
+            // --- DATA PERSISTENCE ---
+            saveResult(result) {
+                const results = JSON.parse(localStorage.getItem('toc_results') || '[]');
+                results.push(result);
+                localStorage.setItem('toc_results', JSON.stringify(results));
+                this.syncToCloud(result);
+            },
+
+            loadResults() {
+                const results = JSON.parse(localStorage.getItem('toc_results') || '[]');
+                this.renderAdminTable(results);
+            },
+
+            syncToCloud(result) {
+                if (!db) {
+                    this.renderCloudStatus('offline');
+                    return console.log("Cloud Sync Offline: Firebase not configured.", result);
+                }
+
+                this.renderCloudStatus('syncing');
+                db.collection("toc_results").add({
+                    ...result,
+                    serverTimestamp: firebase.firestore.FieldValue.serverTimestamp()
+                }).then(() => {
+                    this.renderCloudStatus('success');
+                }).catch(err => {
+                    console.error("Cloud Sync Error:", err);
+                    this.renderCloudStatus('error');
+                });
+            },
+
+            async publishToCloud() {
+                if (!db) return alert("Firebase not configured. Check INITIAL_CONFIG.");
+
+                const btn = document.getElementById('btn-admin-publish');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Publishing...`;
+                lucide.createIcons();
+
+                try {
+                    // 1. Bake current results for shareable link
+                    const currentResults = JSON.parse(localStorage.getItem('toc_results') || '[]');
+                    const clone = document.documentElement.cloneNode(true);
+
+                    // Reset UI states in clone
+                    clone.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+                    clone.querySelector('#view-landing').classList.add('active');
+                    clone.querySelector('#admin-dashboard').classList.add('hidden');
+                    clone.querySelector('#admin-auth').classList.remove('hidden');
+
+                    let html = "<!DOCTYPE html>\n" + clone.outerHTML;
+
+                    // Inject baked results into INITIAL_CONFIG
+                    const bakedConfig = { ...INITIAL_CONFIG, results: currentResults };
+                    const configRegex = /const INITIAL_CONFIG = \{[\s\S]*?\};/;
+                    html = html.replace(configRegex, `const INITIAL_CONFIG = ${JSON.stringify(bakedConfig, null, 2)};`);
+
+                    // 2. Generate Data URI
+                    const base64 = btoa(unescape(encodeURIComponent(html)));
+                    document.getElementById('admin-share-link').value = `data:text/html;charset=utf-8;base64,${base64}`;
+
+                    alert("Configuration published! Shareable link generated below.");
+                } catch (err) {
+                    console.error("Publish failed:", err);
+                    alert("Publish failed: " + err.message);
+                } finally {
+                    btn.innerHTML = originalText;
+                    lucide.createIcons();
+                }
+            },
+
+            async syncFromCloud() {
+                if (!db) return alert("Firebase not configured.");
+
+                const btn = document.getElementById('btn-admin-sync');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Syncing...`;
+                lucide.createIcons();
+
+                try {
+                    const snapshot = await db.collection("toc_results").get();
+                    const cloudResults = snapshot.docs.map(doc => doc.data());
+
+                    const localResults = JSON.parse(localStorage.getItem('toc_results') || '[]');
+                    const combined = [...localResults];
+
+                    // Simple merge by timestamp (could be refined)
+                    cloudResults.forEach(cr => {
+                        if (!localResults.some(lr => lr.timestamp === cr.timestamp && lr.familyname === cr.familyname)) {
+                            combined.push(cr);
+                        }
+                    });
+
+                    localStorage.setItem('toc_results', JSON.stringify(combined));
+                    this.renderAdminTable(combined);
+                    alert(`Sync complete. ${combined.length} total results.`);
+                } catch (err) {
+                    console.error("Sync failed:", err);
+                    alert("Sync failed: " + err.message);
+                } finally {
+                    btn.innerHTML = originalText;
+                    lucide.createIcons();
+                }
+            },
+
+            copyBakedLink() {
+                const input = document.getElementById('admin-share-link');
+                input.select();
+                document.execCommand('copy');
+
+                const btn = document.getElementById('btn-copy-link');
+                const originalText = btn.innerText;
+                btn.innerText = "Copied!";
+                setTimeout(() => btn.innerText = originalText, 2000);
+            },
+
+            renderCloudStatus(status) {
+                const el = document.getElementById('cloud-status');
+                if (!el) return;
+
+                el.classList.remove('hidden', 'bg-slate-100', 'text-slate-500', 'bg-blue-50', 'text-blue-600', 'bg-success/10', 'text-success', 'bg-danger/10', 'text-danger');
+
+                switch (status) {
+                    case 'offline':
+                        el.classList.add('bg-slate-100', 'text-slate-500');
+                        el.innerHTML = `<i data-lucide="cloud-off" class="w-3 h-3"></i> Offline`;
+                        break;
+                    case 'syncing':
+                        el.classList.remove('hidden');
+                        el.classList.add('bg-blue-50', 'text-blue-600');
+                        el.innerHTML = `<i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i> Syncing...`;
+                        break;
+                    case 'success':
+                        el.classList.remove('hidden');
+                        el.classList.add('bg-success/10', 'text-success');
+                        el.innerHTML = `<i data-lucide="cloud-check" class="w-3 h-3"></i> Updated`;
+                        setTimeout(() => el.classList.add('hidden'), 3000);
+                        break;
+                    case 'error':
+                        el.classList.remove('hidden');
+                        el.classList.add('bg-danger/10', 'text-danger');
+                        el.innerHTML = `<i data-lucide="cloud-off" class="w-3 h-3"></i> Sync Failed`;
+                        break;
+                }
+                lucide.createIcons();
+            },
+
+            // --- ADMIN LOGIC ---
+            unlockAdmin() {
+                const token = document.getElementById('admin-token').value;
+                if (token === 'admin123') { // Simple placeholder
+                    document.getElementById('admin-auth').classList.add('hidden');
+                    document.getElementById('admin-dashboard').classList.remove('hidden');
+                    this.loadResults();
+                } else {
+                    alert('Invalid Token');
+                }
+            },
+
+            renderAdminTable(results) {
+                const tbody = document.getElementById('admin-results-table');
+                tbody.innerHTML = '';
+
+                let flaggedCount = 0;
+                let totalScore = 0;
+
+                results.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).forEach(r => {
+                    const row = document.createElement('tr');
+                    row.className = "border-b border-slate-50 hover:bg-slate-50/50 transition-colors";
+
+                    // Table 1 Flagging
+                    let zClass = "text-slate-600";
+                    if (r.zscore < -2.00) {
+                        zClass = "text-danger font-bold"; flaggedCount++;
+                    }
+                    else if (r.zscore < -1.00) {
+                        zClass = "text-warning font-semibold"; flaggedCount++;
+                    }
+                    else if (r.zscore > 1.00) { zClass = "text-success font-semibold"; }
+
+                    row.innerHTML = `
+                        <td class="p-4 text-sm text-slate-500">${r.date}</td>
+                        <td class="p-4 font-medium">${r.firstname} ${r.familyname}</td>
+                        <td class="p-4 text-sm">${r.grade}</td>
+                        <td class="p-4 text-sm font-bold">${r.rawScore}/30</td>
+                        <td class="p-4 text-sm">${r.percentile}%</td>
+                        <td class="p-4 text-sm ${zClass}">${r.zscore.toFixed(2)}</td>
+                    `;
+                    tbody.appendChild(row);
+                    totalScore += r.rawScore;
+                });
+
+                document.getElementById('stat-total').innerText = results.length;
+                document.getElementById('stat-flagged').innerText = flaggedCount;
+                document.getElementById('stat-avg').innerText = results.length ? (totalScore / results.length).toFixed(1) + '/30' : '0/30';
+            },
+
+            exportCSV() {
+                const results = JSON.parse(localStorage.getItem('toc_results') || '[]');
+                const headers = ["Date", "First Name", "Family Name", "Grade", "Raw Score", "Percentile", "z-score"];
+                const rows = results.map(r => [r.date, r.firstname, r.familyname, r.grade, r.rawScore, r.percentile, r.zscore]);
+
+                let csvContent = "data:text/csv;charset=utf-8,"
+                    + headers.join(",") + "\n"
+                    + rows.map(e => e.join(",")).join("\n");
+
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", `toc_results_${new Date().toISOString().split('T')[0]}.csv`);
+                document.body.appendChild(link);
+                link.click();
+            }
+        };
+
+        // Initialize App
+        app.init();
+    </script>
+</body>
+
+</html>
