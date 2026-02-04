@@ -401,15 +401,14 @@
             results: null
         };
 
-        const FIREBASE_CONFIG = {
-            apiKey: INITIAL_CONFIG.apiKey || "YOUR_API_KEY",
-            authDomain: INITIAL_CONFIG.authDomain || "YOUR_AUTH_DOMAIN",
-            projectId: INITIAL_CONFIG.projectId || "YOUR_PROJECT_ID",
-            storageBucket: INITIAL_CONFIG.storageBucket || "YOUR_STORAGE_BUCKET",
-            messagingSenderId: INITIAL_CONFIG.messagingSenderId || "YOUR_MESSAGING_SENDER_ID",
-            appId: INITIAL_CONFIG.appId || "YOUR_APP_ID"
-        };
-
+       const FIREBASE_CONFIG = {
+    apiKey: "AIza...",
+    authDomain: "toc-assessment.firebaseapp.com",
+    projectId: "toc-assessment",
+    storageBucket: "toc-assessment.appspot.com",
+    messagingSenderId: "123456789",
+    appId: "1:123456789:web:abcdef"
+};
         // Initialize Firebase if config is meaningful
         let db;
         if (FIREBASE_CONFIG.projectId !== "YOUR_PROJECT_ID") {
@@ -855,3 +854,4 @@
 </body>
 
 </html>
+
